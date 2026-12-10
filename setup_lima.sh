@@ -10,9 +10,16 @@ LIMA_VERSION="2.3.1"
 APPTAINER_VERSION="1.6.0"
 LIMA_SHA256="79d2b6c357cfd1c4a93ead440d7f545c5b5e159d1c2090c4a2b418cfa4198bc1"
 
+VM_DISK_GB=200
+VM_MEMORY_GB=24
+VM_CPUS=8
+
 LIMA_ROOT="$HOME/.local/opt/lima"
 LIMA_PREFIX="$LIMA_ROOT/$LIMA_VERSION"
 LIMACTL="$LIMA_PREFIX/bin/limactl"
+LIMA_CURRENT="$LIMA_ROOT/current"
+LIMA_BIN="$LIMA_CURRENT/bin"
+
 INSTANCE="apptainer-macos"
 
 BIN_DIR="$HOME/.local/bin"
@@ -98,14 +105,14 @@ else
 fi
 
 # Ensure the executable directory is on PATH.
-PATH_ENTRY='export PATH="$HOME/.local/bin:$PATH"'
+PATH_ENTRY='export PATH="$HOME/.local/bin:$HOME/.local/opt/lima/current/bin:$PATH"'
 
 for profile in "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.bash_profile"; do
     [[ -f "$profile" ]] || touch "$profile"
     grep -Fxq "$PATH_ENTRY" "$profile" || printf '\n%s\n' "$PATH_ENTRY" >> "$profile"
 done
 
-export PATH="$BIN_DIR:$PATH"
+export PATH="$BIN_DIR:$LIMA_BIN:$PATH"
 
 # Install the pinned Lima release if missing or mismatched.
 if [[ ! -x "$LIMACTL" ]] ||
@@ -143,6 +150,9 @@ if ! grep -Fxq "$INSTANCE" <<< "$INSTANCES"; then
         --name="$INSTANCE" \
         --vm-type=vz \
         --arch=aarch64 \
+        --disk="$VM_DISK_GB" \
+        --memory="${VM_MEMORY_GB}G" \
+         --cpus "$VM_CPUS" \
         --mount-type=virtiofs \
         "${MOUNT_ARGS[@]}" \
         template:apptainer
